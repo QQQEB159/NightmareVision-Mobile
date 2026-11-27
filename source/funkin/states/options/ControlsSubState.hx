@@ -67,7 +67,7 @@ class ControlsSubState extends MusicBeatSubstate
 			{label: "Pause", action: PAUSE},
 			null,
 		];
-
+		
 		WINDOW_GROUP = [
 			{label: "Fullscreen", action: FULLSCREEN},
 			null,
@@ -103,7 +103,7 @@ class ControlsSubState extends MusicBeatSubstate
 	{
 		super();
 		
-		camera = new FlxCamera();
+		camera = new FunkinCamera();
 		FlxG.cameras.add(camera);
 		
 		camPos = new FlxObject();
@@ -124,13 +124,13 @@ class ControlsSubState extends MusicBeatSubstate
 		final group = new ControlsGroup("NOTES", NOTES_GROUP, 0);
 		controlsGroup.add(group);
 		
+		final group = new ControlsGroup("UI", UI_GROUP, group.groupLastIndex);
+		controlsGroup.add(group);
+		
 		resetGamepadLabel = new Alphabet(0, 80 * group.groupLastIndex, "Reset to Default Buttons", true);
 		resetGamepadLabel.screenCenter(X);
 		add(resetGamepadLabel);
 		
-		final group = new ControlsGroup("UI", UI_GROUP, group.groupLastIndex);
-		controlsGroup.add(group);
-
 		final group = new ControlsGroup("WINDOW", WINDOW_GROUP, group.groupLastIndex);
 		controlsGroup.add(group);
 		
@@ -177,7 +177,7 @@ class ControlsSubState extends MusicBeatSubstate
 		optionsList = [];
 		for (group in controlsGroup)
 		{
-			if (device == Keys || group.label.text == "NOTES")
+			if (device == Keys || group.label.text == "NOTES" || group.label.text == "UI")
 			{
 				group.visible = true;
 				for (option in group.options)
@@ -194,6 +194,7 @@ class ControlsSubState extends MusicBeatSubstate
 	
 	var leaving:Bool = false;
 	var bindingTime:Float = 0;
+	var extraTime:Float = 0;
 	
 	override function update(elapsed:Float)
 	{
@@ -226,26 +227,34 @@ class ControlsSubState extends MusicBeatSubstate
 					case d: d;
 				}
 				
-				handleIndex();
+				// controllers are insanely annoying and, for some reason, register the inputs at the same time as the bind.
+				// so. Artificial delay time !
+				if(extraTime > 0)
+					extraTime -= elapsed;
 				
-				if (!(controls.UI_LEFT_P && controls.UI_RIGHT_P) && (controls.UI_LEFT_P || controls.UI_RIGHT_P))
+				if(extraTime <= 0)
 				{
-					if (controls.UI_LEFT_P) currentBindIndex--;
-					else if (controls.UI_RIGHT_P) currentBindIndex++;
-					FlxG.sound.play(Paths.sound('scrollMenu'));
-				}
-				
-				if (controls.BACK)
-				{
-					ClientPrefs.reloadControls();
-					close();
-					FlxG.sound.play(Paths.sound('cancelMenu'));
-				}
-				
-				if (controls.ACCEPT)
-				{
-					state = REBIND;
-					currentBind.visible = false;
+					handleIndex();
+					
+					if (!(controls.UI_LEFT_P && controls.UI_RIGHT_P) && (controls.UI_LEFT_P || controls.UI_RIGHT_P))
+					{
+						if (controls.UI_LEFT_P) currentBindIndex--;
+						else if (controls.UI_RIGHT_P) currentBindIndex++;
+						FlxG.sound.play(Paths.sound('scrollMenu'));
+					}
+					
+					if (controls.BACK)
+					{
+						ClientPrefs.reloadControls();
+						close();
+						FlxG.sound.play(Paths.sound('cancelMenu'));
+					}
+					
+					if (controls.ACCEPT)
+					{
+						state = REBIND;
+						currentBind.visible = false;
+					}
 				}
 				
 			case SELECT_RESET:
@@ -274,16 +283,23 @@ class ControlsSubState extends MusicBeatSubstate
 				}
 				
 			case REBIND:
+				var isGamepad = false;
 				var inputID:Int = switch device
 				{
-					case Keys: FlxG.keys.firstJustPressed();
-					case Gamepad(id): FlxG.gamepads.getByID(id).firstJustPressedID();
+					case Keys: 
+						isGamepad = false;
+						FlxG.keys.firstJustPressed();
+					case Gamepad(id): 
+						isGamepad = true; 
+						FlxG.gamepads.getByID(id).firstJustPressedID();
 					case Touch: -1;
 				}
 				if (inputID > -1)
 				{
 					currentOption.change(device, inputID);
 					FlxG.sound.play(Paths.sound('confirmMenu'));
+					extraTime = (isGamepad ? 0.2 : 0);
+					trace(extraTime);
 					state = SELECT;
 					currentBind.visible = true;
 				}
@@ -292,6 +308,7 @@ class ControlsSubState extends MusicBeatSubstate
 				
 				if (bindingTime > 5)
 				{
+					currentOption.change(device, -1);
 					FlxG.sound.play(Paths.sound('scrollMenu'));
 					state = SELECT;
 					bindingTime = 0;
@@ -464,7 +481,7 @@ class ControlsOption extends FlxSpriteContainer
 		super(x, y);
 		this.label = new Alphabet(0, 0, label, true);
 		add(this.label);
-
+		
 		binds = new FlxTypedSpriteContainer<Alphabet>(700, -55);
 		add(binds);
 		
@@ -501,7 +518,12 @@ class ControlsOption extends FlxSpriteContainer
 		binds.members[index].changeText(switch device
 		{
 			case Keys: InputFormatter.getKeyName(inputID);
-			case Gamepad(id): FlxG.gamepads.getByID(id).getInputLabel(inputID).toUpperCase();
+			case Gamepad(id):
+				if (inputID == -1) '---'; else
+				{
+					var gamepad = FlxG.gamepads.getByID(id);
+					gamepad != null ? gamepad.getInputLabel(inputID).toUpperCase() : '---';
+				}
 			case Touch: '';
 		});
 		

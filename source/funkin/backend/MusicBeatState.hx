@@ -128,7 +128,7 @@ class MusicBeatState extends FlxUIState
 				mobileControls = new Hitbox(extraMode);
 		}
 
-		mobileControlsCam = new FlxCamera();
+		mobileControlsCam = new FunkinCamera();
 		mobileControlsCam.bgColor.alpha = 0;
 		FlxG.cameras.add(mobileControlsCam, defaultDrawTarget);
 
@@ -157,7 +157,7 @@ class MusicBeatState extends FlxUIState
 	{
 		if (touchPad != null)
 		{
-			touchPadCam = new FlxCamera();
+			touchPadCam = new FunkinCamera();
 			touchPadCam.bgColor.alpha = 0;
 			FlxG.cameras.add(touchPadCam, defaultDrawTarget);
 			touchPad.cameras = [touchPadCam];

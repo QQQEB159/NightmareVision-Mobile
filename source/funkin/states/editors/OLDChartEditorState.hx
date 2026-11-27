@@ -268,7 +268,7 @@ class OLDChartEditorState extends MusicBeatState
 		DiscordClient.changePresence("Chart Editor", "Uhm idk mane burp");
 		#end
 		
-		camHUD = new FlxCamera();
+		camHUD = new FunkinCamera();
 		camHUD.bgColor = 0x0;
 		FlxG.cameras.add(camHUD, false);
 		
@@ -1016,15 +1016,15 @@ class OLDChartEditorState extends MusicBeatState
 		
 		check_mustHitSection = new FlxUICheckBox(10, 15, null, null, "Must hit section", 100);
 		check_mustHitSection.name = 'check_mustHit';
-		check_mustHitSection.checked = _song.notes[curSec].mustHitSection;
+		check_mustHitSection.checked = _song.notes[curSec]?.mustHitSection ?? false;
 		
 		check_gfSection = new FlxUICheckBox(10, check_mustHitSection.y + 22, null, null, "GF section", 100);
 		check_gfSection.name = 'check_gf';
-		check_gfSection.checked = _song.notes[curSec].gfSection;
+		check_gfSection.checked = _song.notes[curSec]?.gfSection ?? false;
 		// _song.needsVoices = check_mustHit.checked;
 		
 		check_altAnim = new FlxUICheckBox(check_gfSection.x + 120, check_gfSection.y, null, null, "Alt Animation", 100);
-		check_altAnim.checked = _song.notes[curSec].altAnim;
+		check_altAnim.checked = _song.notes[curSec]?.altAnim ?? false;
 		
 		stepperBeats = new FlxUINumericStepper(10, 100, 1, 4, 1, 6, 2, 1, new FlxUIInputTextEx(0, 0, 25));
 		stepperBeats.value = getSectionBeats();
@@ -1033,7 +1033,7 @@ class OLDChartEditorState extends MusicBeatState
 		check_altAnim.name = 'check_altAnim';
 		
 		check_changeBPM = new FlxUICheckBox(10, stepperBeats.y + 30, null, null, 'Change BPM', 100);
-		check_changeBPM.checked = _song.notes[curSec].changeBPM;
+		check_changeBPM.checked = _song.notes[curSec]?.changeBPM ?? false;
 		check_changeBPM.name = 'check_changeBPM';
 		
 		stepperSectionBPM = new FlxUINumericStepper(10, check_changeBPM.y + 20, 1, Conductor.bpm, 1, 999, 1, 1, new FlxUIInputTextEx(0, 0, 25));
@@ -2124,8 +2124,8 @@ class OLDChartEditorState extends MusicBeatState
 						}
 						else if (FlxG.keys.pressed.ALT)
 						{
-							selectNote(note);
 							note.chartData[3] = noteTypeIntMap.get(currentType);
+							selectNote(note);
 							updateGrid();
 						}
 						else
@@ -2470,10 +2470,7 @@ class OLDChartEditorState extends MusicBeatState
 					
 					if (!playedSound[note.lane] && ((playSoundBf.checked && note.mustPress) || (playSoundDad.checked && !note.mustPress)))
 					{
-						var soundToPlay = 'hitsound';
-						if (_song.player1 == 'gf') soundToPlay = ('GF_' + Std.string(note.noteData + 1)); // Easter egg
-						
-						FlxG.sound.play(Paths.sound(soundToPlay)).pan = (note.noteData < (_song.keys * .5) ? -0.3 : 0.3); // would be coolio
+						FlxG.sound.play(Paths.sound('hitsound')).pan = (note.noteData < (_song.keys * .5) ? -0.3 : 0.3); // would be coolio
 						playedSound[note.lane] = true;
 					}
 				}
@@ -2689,6 +2686,11 @@ class OLDChartEditorState extends MusicBeatState
 					
 					var alpha:Int = alpha;
 					var sub:Null<Int> = sub;
+					
+					if (_song.notes[curSec] == null)
+					{
+						continue;
+					}
 					
 					if ((!_song.notes[curSec].mustHitSection && (x < (_song.keys + 1) || x >= (_song.keys * 2 + 1))) ||
 						(_song.notes[curSec].mustHitSection && (x < 1 || x >= (_song.keys + 1)))) sub ??= 50;
@@ -3154,6 +3156,10 @@ class OLDChartEditorState extends MusicBeatState
 	
 	function updateHeads():Void
 	{
+		if (_song.notes[curSec] == null)
+		{
+			return;
+		}
 		var mustHit:Bool = _song.notes[curSec].mustHitSection;
 		var isGF:Bool = _song.notes[curSec].gfSection;
 		
@@ -3235,6 +3241,11 @@ class OLDChartEditorState extends MusicBeatState
 		nextRenderedSustains.clear();
 		prevRenderedNotes.clear();
 		prevRenderedSustains.clear();
+		
+		if (_song.notes[curSec] == null)
+		{
+			return;
+		}
 		
 		// var skin:NoteSkinHelper = PlayState.noteSkin;
 		

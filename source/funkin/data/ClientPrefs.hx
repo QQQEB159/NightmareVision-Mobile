@@ -10,6 +10,10 @@ import flixel.util.FlxSave;
 import funkin.input.Controls.KeyboardScheme;
 import funkin.input.Controls;
 
+#if android
+import android.os.Build.VERSION as AndroidVersion;
+#end
+
 enum abstract UnderlayType(String) to String from String
 {
 	public var FIELD = 'Lane Underlay';
@@ -43,7 +47,7 @@ class ClientPrefs
 	@saveVar public static var screensaver:Bool = false;
 	
 	#if android
-	@saveVar public static var storageType:String = "EXTERNAL";
+	@saveVar public static var storageType:String = (AndroidVersion.SDK_INT > 30) ? "EXTERNAL" : "EXTERNAL_DATA";
 	#end
 	
 	@saveVar public static var hitboxType:String = "Gradient";
@@ -242,7 +246,17 @@ class ClientPrefs
 		'note_down' => [DPAD_DOWN, A],
 		'note_left' => [DPAD_LEFT, X],
 		'note_right' => [DPAD_RIGHT, B],
-		'note_dodge' => [GUIDE]
+		'note_dodge' => [GUIDE],
+		//
+		'ui_left' => [LEFT_STICK_DIGITAL_LEFT, DPAD_LEFT],
+		'ui_down' => [LEFT_STICK_DIGITAL_DOWN, DPAD_DOWN],
+		'ui_up' => [LEFT_STICK_DIGITAL_UP, DPAD_UP],
+		'ui_right' => [LEFT_STICK_DIGITAL_RIGHT, DPAD_RIGHT],
+		//
+		'accept' => [A, START],
+		'back' => [B, BACK],
+		'pause' => [START, NONE],
+		'reset' => [LEFT_STICK_CLICK, NONE]
 	];
 	
 	// using a separate map for custom binds to ensure the engine doesnt get confused on what binds are real and temporary
@@ -250,6 +264,15 @@ class ClientPrefs
 	@saveVar(false, false) public static var customPad:Map<Action, Array<FlxGamepadInputID>> = [];
 	
 	public static var defaultGamepadBinds:Map<Action, Array<FlxGamepadInputID>> = null;
+	
+	@saveVar(false, false) public static var mobileBinds:Map<Action, Array<MobileInputID>> = [
+		'ui_up' => [UP, NOTE_UP],
+		'ui_left' => [LEFT, NOTE_LEFT],
+		'ui_down' => [DOWN, NOTE_DOWN],
+		'ui_right' => [RIGHT, NOTE_RIGHT]
+	];
+	
+	public static var defaultMobileBinds:Map<Action, Array<MobileInputID>> = null;
 	
 	public static function addCustomKey(name:String, keys:Array<FlxKey>)
 	{
@@ -259,7 +282,8 @@ class ClientPrefs
 			while (tempKeys.length < 2)
 				tempKeys.push(NONE);
 				
-			customKeys.set(name, tempKeys);
+			customKeys.set(name, keyBinds.exists(name) ? keyBinds.get(name) : tempKeys);
+			defaultKeys.set(name, tempKeys);
 		}
 		
 		for (key in customKeys.keys())
@@ -270,10 +294,31 @@ class ClientPrefs
 		}
 	}
 	
+	public static function addCustomGamepad(name:String, pads:Array<FlxGamepadInputID>)
+	{
+		if (name.length >= 1 && pads != null)
+		{
+			var tempPads = pads;
+			while (tempPads.length < 2)
+				tempPads.push(NONE);
+				
+			customPad.set(name, gamepadBinds.exists(name) ? gamepadBinds.get(name) : tempPads);
+			defaultGamepadBinds.set(name, tempPads);
+		}
+		
+		for (key in customPad.keys())
+		{
+			final binds = customPad.get(key);
+			
+			if (binds != null && binds.length >= 2 && !gamepadBinds.exists(key)) gamepadBinds.set(key, binds);
+		}
+	}
+	
 	public static function loadDefaultKeys()
 	{
 		defaultKeys = keyBinds.copy();
 		defaultGamepadBinds = gamepadBinds.copy();
+		defaultMobileBinds = mobileBinds.copy();
 	}
 	
 	// Editor Colours ------------------------------------------------------------------------//
@@ -322,7 +367,10 @@ class ClientPrefs
 		save.bind('controls_v2');
 		save.data.customControls = keyBinds;
 		save.data.customGamepadControls = gamepadBinds;
+		save.data.customMobileControls = mobileBinds;
 		save.close();
+		
+		ModOptions.flush();
 	}
 	
 	public static function tryBindingSave(name:String = 'funkin')

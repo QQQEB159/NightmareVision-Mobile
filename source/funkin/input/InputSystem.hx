@@ -144,7 +144,7 @@ class InputSystem extends EventDispatcher implements flixel.util.IFlxDestroyable
 	 */
 	public function inputPressed(noteData:Int)
 	{
-		return pressedActions[noteData].check();
+		return pressedActions[noteData].check() || mobileNoteStatus(noteData, PRESSED);
 	}
 	
 	/**
@@ -153,7 +153,7 @@ class InputSystem extends EventDispatcher implements flixel.util.IFlxDestroyable
 	 */
 	public function inputJustPressed(noteData:Int)
 	{
-		return justPressedActions[noteData].check();
+		return justPressedActions[noteData].check() || mobileNoteStatus(noteData, JUST_PRESSED);
 	}
 	
 	/**
@@ -162,7 +162,20 @@ class InputSystem extends EventDispatcher implements flixel.util.IFlxDestroyable
 	 */
 	public function inputJustReleased(noteData:Int)
 	{
-		return justReleasedActions[noteData].check();
+		return justReleasedActions[noteData].check() || mobileNoteStatus(noteData, JUST_RELEASED);
+	}
+	
+	/**
+	 * Checks the mobile touch button state for a note direction (0-3).
+	 * MobileInputID.NOTE_LEFT/DOWN/UP/RIGHT are 0-3, so they align with noteData directly.
+	 * Returns false when no mobile controls exist (e.g. desktop builds).
+	 */
+	inline function mobileNoteStatus(noteData:Int, state:ButtonsStates):Bool
+	{
+		final manager = MobileInputManager.instance;
+		if (manager == null) return false;
+		
+		return manager.checkStatus(cast noteData, state);
 	}
 	
 	/**
@@ -192,7 +205,7 @@ class InputSystem extends EventDispatcher implements flixel.util.IFlxDestroyable
 		final noteData:Int = getNoteData(button);
 		if (noteData < 0) return;
 		
-		awaitingEvents.push(new InputEvent(InputEvent.INPUT_RELEASED, false, true, noteData, Device.Touch, noteData, System.getTimer()));
+	    awaitingEvents.push(new InputEvent(InputEvent.INPUT_RELEASED, false, true, noteData, Device.Touch, noteData, System.getTimer()));
 	}
 	
 	/**
