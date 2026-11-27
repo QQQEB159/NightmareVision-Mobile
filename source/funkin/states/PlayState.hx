@@ -777,6 +777,11 @@ class PlayState extends MusicBeatState
 		touchPad.visible = true;
 		#end
 		addMobileControls();
+		// input MUST exist before the mobile callbacks are registered: taking a member
+		// reference from a null InputSystem still produces a callable closure bound to a
+		// null object, so the first touch event later dereferences null inside
+		// InputSystem.onButtonUp (SIGSEGV at +0x60, awaitingEvents).
+		input = new InputSystem(controls);
 		mobileControls.onButtonDown.add(input.onButtonDown);
 		mobileControls.onButtonUp.add(input.onButtonUp);
 		
@@ -826,7 +831,6 @@ class PlayState extends MusicBeatState
 		// Updating Discord Rich Presence.
 		resetDiscordRPC();
 		
-		input = new InputSystem(controls);
 		input.addEventListener(InputEvent.INPUT_PRESSED, onInputPress);
 		input.addEventListener(InputEvent.INPUT_RELEASED, onInputRelease);
 		
