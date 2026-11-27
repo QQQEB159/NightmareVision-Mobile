@@ -38,6 +38,7 @@ import funkin.game.modchart.*;
 import funkin.game.StoryMeta;
 import funkin.input.InputSystem;
 import funkin.input.InputEvent;
+import funkin.input.Controls.Device;
 import funkin.audio.SyncedFlxSoundGroup;
 import funkin.data.SongMetaData;
 #if VIDEOS_ALLOWED

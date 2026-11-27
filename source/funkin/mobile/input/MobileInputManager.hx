@@ -14,11 +14,15 @@ class MobileInputManager extends FlxTypedSpriteGroup<TouchButton>
 	 * A map to keep track of all the buttons using it's ID
 	 */
 	public var trackedButtons:Map<MobileInputID, TouchButton> = new Map<MobileInputID, TouchButton>();
+	
+	public static var instance:Null<MobileInputManager> = null;
 
 	public function new()
 	{
 		super();
 		updateTrackedButtons();
+		
+		instance = this;
 	}
 
 	/**

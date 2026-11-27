@@ -324,4 +324,46 @@ class CoolUtil
     {
         return 1;
     }
+    
+    /**
+	 * Natural order comparator: numeric runs are compared by their numeric value,
+	 * everything else falls back to plain character comparison.
+	 */
+	public static function naturalCompare(a:String, b:String):Int
+	{
+		var i = 0, j = 0;
+		while (i < a.length && j < b.length)
+		{
+			var ca = a.charAt(i);
+			var cb = b.charAt(j);
+			var aIsNum = ca >= '0' && ca <= '9';
+			var bIsNum = cb >= '0' && cb <= '9';
+			
+			if (aIsNum && bIsNum)
+			{
+				var endA = i;
+				while (endA < a.length && a.charAt(endA) >= '0' && a.charAt(endA) <= '9') endA++;
+				var endB = j;
+				while (endB < b.length && b.charAt(endB) >= '0' && b.charAt(endB) <= '9') endB++;
+				
+				var na = Std.parseInt(a.substr(i, endA - i));
+				var nb = Std.parseInt(b.substr(j, endB - j));
+				
+				if (na != null && nb != null && na != nb)
+				{
+					return na < nb ? -1 : 1;
+				}
+				
+				i = endA;
+				j = endB;
+			}
+			else
+			{
+				if (ca != cb) return ca < cb ? -1 : 1;
+				i++;
+				j++;
+			}
+		}
+		return (a.length - i) - (b.length - j);
+	}
 }
