@@ -19,7 +19,9 @@ class Init extends FlxState
 	override public function create():Void
 	{
 		// load settings/save
-		funkin.input.Controls.init();
+		// Controls may already exist: Main creates it before the first state on mobile
+		// so that pre-Init states (CopyState) never see a null Controls.instance.
+		if (funkin.input.Controls.instance == null) funkin.input.Controls.init();
 		
 		ClientPrefs.load();
 		

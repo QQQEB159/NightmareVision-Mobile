@@ -77,6 +77,15 @@ class Main extends Sprite
 		
 		addChild(new funkin.backend.FunkinGame(startMeta.width, startMeta.height, #if (mobile && MODS_ALLOWED) !CopyState.checkExistingFiles() ? CopyState : #end Init, startMeta.fps, startMeta.fps, true, startMeta.startFullScreen));
 		
+		#if (mobile && MODS_ALLOWED)
+		// When the file mirror is missing, the first state is CopyState, which runs
+		// frames before Init ever calls Controls.init(). DebugDisplay and the core
+		// plugins read Controls.instance every frame, so a null Controls is a native
+		// null-deref (SIGSEGV at +0x130 on Android). Create it before the first state
+		// runs; Init then reuses this instance instead of creating a second one.
+		if (funkin.input.Controls.instance == null) funkin.input.Controls.init();
+		#end
+		
 		// prevent accept button when alt+enter is pressed
 		FlxG.stage.addEventListener(openfl.events.KeyboardEvent.KEY_DOWN, (e) -> {
 			if (e.keyCode == FlxKey.ENTER && e.altKey) e.stopImmediatePropagation();
