@@ -186,6 +186,19 @@ class MobileInputManager extends FlxTypedSpriteGroup<TouchButton>
 			}
 		});
 	}
+	
+	override public function destroy():Void
+	{
+		// Once super.destroy() runs, the TouchButtons are destroyed and each one has set
+		// its `input` to null. The tracked map (and the global `instance`) used to keep
+		// pointing at those dead buttons, so the first checkStatus() after the owner died
+		// dereferenced a null FlxInput (SEGV at +0x10). Drop both before teardown; the
+		// owning state hands the global instance back in removeTouchPad()/removeMobileControls().
+		trackedButtons.clear();
+		if (instance == this) instance = null;
+		
+		super.destroy();
+	}
 }
 
 enum ButtonsStates

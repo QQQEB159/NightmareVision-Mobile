@@ -521,17 +521,19 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 		return Value;
 	}
 
+	// `input` is nulled by destroy(); a late status query on a destroyed button used to
+	// dereference it and native-crash, so every state getter goes through this guard.
 	inline function get_justReleased():Bool
-		return input.justReleased;
+		return input != null && input.justReleased;
 
 	inline function get_released():Bool
-		return input.released;
+		return input != null && input.released;
 
 	inline function get_pressed():Bool
-		return input.pressed;
+		return input != null && input.pressed;
 
 	inline function get_justPressed():Bool
-		return input.justPressed;
+		return input != null && input.justPressed;
 }
 
 /** 

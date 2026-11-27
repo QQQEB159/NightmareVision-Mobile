@@ -90,9 +90,36 @@ class MusicBeatState extends FlxUIState
 	public var touchPadCam:FlxCamera;
 	public var mobileControls:IMobileControls;
 	public var mobileControlsCam:FlxCamera;
+	
+	/**
+	 * Owner of mobile input before this state replaced it.
+	 * TouchPad/Hitbox set the global `MobileInputManager.instance` in their constructor,
+	 * so a substate (the pause menu creates its own pad) steals it. When the pad is
+	 * removed the global has to point back at the previous owner, otherwise the global
+	 * keeps referencing a destroyed pad whose TouchButtons have `input == null`
+	 * (native SIGSEGV at +0x10 on the first input check after resuming).
+	 */
+	var previousMobileInput:Null<funkin.mobile.input.MobileInputManager> = null;
+	
+	inline function captureMobileInput()
+	{
+		previousMobileInput = funkin.mobile.input.MobileInputManager.instance;
+	}
+	
+	inline function restoreMobileInput()
+	{
+		// Only take the global back when nobody newer claimed it: MobileInputManager.destroy()
+		// clears `instance` if the pad being removed was the current owner, so a non-null
+		// value here means a newer state already installed its own controls.
+		if (funkin.mobile.input.MobileInputManager.instance == null)
+			funkin.mobile.input.MobileInputManager.instance = previousMobileInput;
+		
+		previousMobileInput = null;
+	}
 
 	public function addTouchPad(DPad:String, Action:String)
 	{
+		captureMobileInput();
 		touchPad = new TouchPad(DPad, Action);
 		add(touchPad);
 	}
@@ -110,10 +137,14 @@ class MusicBeatState extends FlxUIState
 			FlxG.cameras.remove(touchPadCam);
 			touchPadCam = FlxDestroyUtil.destroy(touchPadCam);
 		}
+		
+		restoreMobileInput();
 	}
 
 	public function addMobileControls(defaultDrawTarget:Bool = false):Void
 	{
+		captureMobileInput();
+		
 		var extraMode = MobileData.extraActions.get(ClientPrefs.extraButtons);
 
 		switch (MobileData.mode)
@@ -151,6 +182,8 @@ class MusicBeatState extends FlxUIState
 			FlxG.cameras.remove(mobileControlsCam);
 			mobileControlsCam = FlxDestroyUtil.destroy(mobileControlsCam);
 		}
+		
+		restoreMobileInput();
 	}
 
 	public function addTouchPadCamera(defaultDrawTarget:Bool = false):Void

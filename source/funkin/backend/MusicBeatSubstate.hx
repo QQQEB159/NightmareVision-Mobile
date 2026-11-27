@@ -81,9 +81,33 @@ class MusicBeatSubstate extends FlxSubState
 	public var touchPadCam:FlxCamera;
 	public var mobileControls:IMobileControls;
 	public var mobileControlsCam:FlxCamera;
+	
+	/**
+	 * Owner of mobile input before this substate replaced it (see MusicBeatState).
+	 * The pause menu creates its own TouchPad, which steals the global
+	 * `MobileInputManager.instance`; it must be handed back on removal.
+	 */
+	var previousMobileInput:Null<funkin.mobile.input.MobileInputManager> = null;
+	
+	inline function captureMobileInput()
+	{
+		previousMobileInput = funkin.mobile.input.MobileInputManager.instance;
+	}
+	
+	inline function restoreMobileInput()
+	{
+		// Only take the global back when nobody newer claimed it: MobileInputManager.destroy()
+		// clears `instance` if the pad being removed was the current owner, so a non-null
+		// value here means a newer state already installed its own controls.
+		if (funkin.mobile.input.MobileInputManager.instance == null)
+			funkin.mobile.input.MobileInputManager.instance = previousMobileInput;
+		
+		previousMobileInput = null;
+	}
 
 	public function addTouchPad(DPad:String, Action:String)
 	{
+		captureMobileInput();
 		touchPad = new TouchPad(DPad, Action);
 		add(touchPad);
 	}
@@ -101,10 +125,14 @@ class MusicBeatSubstate extends FlxSubState
 			FlxG.cameras.remove(touchPadCam);
 			touchPadCam = FlxDestroyUtil.destroy(touchPadCam);
 		}
+		
+		restoreMobileInput();
 	}
 
 	public function addMobileControls(defaultDrawTarget:Bool = false):Void
 	{
+		captureMobileInput();
+		
 		var extraMode = MobileData.extraActions.get(ClientPrefs.extraButtons);
 
 		switch (MobileData.mode)
@@ -142,6 +170,8 @@ class MusicBeatSubstate extends FlxSubState
 			FlxG.cameras.remove(mobileControlsCam);
 			mobileControlsCam = FlxDestroyUtil.destroy(mobileControlsCam);
 		}
+		
+		restoreMobileInput();
 	}
 
 	public function addTouchPadCamera(defaultDrawTarget:Bool = false):Void
