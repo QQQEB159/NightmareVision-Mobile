@@ -59,6 +59,7 @@ class FpsDisplayMode
 /**
  * A FL Sprite that displays the current FPS and GC memory
  */
+@:nullSafety
 class DebugDisplay extends Sprite
 {
 	public static var instance:Null<DebugDisplay> = null;
@@ -162,7 +163,7 @@ class DebugDisplay extends Sprite
 		while (times[0] < now - 1000)
 			times.shift();
 			
-		if (Controls.instance != null && Controls.instance.SWITCH_DEBUG_DISPLAY)
+		if (Controls.instance.SWITCH_DEBUG_DISPLAY)
 		{
 			final fpsTypeArray:Array<String> = ['Simple', 'Advanced', 'Disabled'];
 			ClientPrefs.fpsDisplayType = fpsTypeArray[FlxMath.wrap(fpsTypeArray.indexOf(ClientPrefs.fpsDisplayType) + 1, 0, fpsTypeArray.length - 1)];
@@ -196,7 +197,7 @@ class DebugDisplay extends Sprite
 		if (!canUpdate || !visible) return;
 		
 		visible = displayType != FpsDisplayMode.DISABLED;
-				
+		
 		#if cpp
 		var str = 'FPS: $currentFPS • [GC: ${FlxStringUtil.formatBytes(gcMemory)} | Task: ${FlxStringUtil.formatBytes(taskMemory)}]';
 		#else
@@ -251,10 +252,21 @@ class DebugDisplay extends Sprite
 		return external.Native.getTaskMemory();
 	}
 	
-	inline function positionFPS(X:Float, Y:Float, ?scale:Float = 1)
-	{
- 		scaleX = scaleY = #if mobile (scale > 1 ? scale : 1) #else (scale < 1 ? scale : 1) #end;
- 		x = FlxG.game.x + X;
- 		y = FlxG.game.y + Y;
-	}
+	inline function positionFPS(X:Float, Y:Float, ?scale:Null<Float> = 1.0)
+    {
+        var s:Float = (scale == null) ? 1.0 : scale;
+    
+        scaleX = scaleY = #if mobile
+            (s > 1 ? s : 1)
+        #else
+            (s < 1 ? s : 1)
+        #end;
+    
+        var game = FlxG.game;
+        if (game != null)
+        {
+            x = game.x + X;
+            y = game.y + Y;
+        }
+    }
 }
